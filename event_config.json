@@ -1,0 +1,21 @@
+
+{
+  "event_id": "wedding-2027",
+  "name": "Val's Wedding",
+  "days": [
+    {
+      "id": "fri",
+      "name": "Friday",
+      "day_number": 1
+    },
+    {
+      "id": "sat",
+      "name": "Saturday",
+      "day_number": 2
+    }
+  ],
+  "required_fields": [
+    "plus_ones",
+    "food_allergies"
+  ]
+}
