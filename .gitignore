@@ -220,3 +220,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local SQLite processing state
+data/*.sqlite3
+data/*.sqlite3-*
