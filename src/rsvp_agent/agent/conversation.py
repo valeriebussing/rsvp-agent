@@ -5,8 +5,8 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from rsvp_agent.agent.schemas import LLMResponse
 from rsvp_agent.agent.replies import build_safe_reply
+from rsvp_agent.agent.schemas import LLMResponse
 from rsvp_agent.persistence.message_processing import (
     MessageProcessingStore,
 )

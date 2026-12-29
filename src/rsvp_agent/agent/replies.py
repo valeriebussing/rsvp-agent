@@ -4,7 +4,6 @@ from rsvp_agent.agent.schemas import LLMResponse
 from rsvp_agent.rsvp_logic.event_config import EventConfig
 from rsvp_agent.rsvp_logic.guest_record import GuestRecord
 
-
 REPLY_TEMPLATES = {
     "en": {
         "thanks": "Thanks!",
