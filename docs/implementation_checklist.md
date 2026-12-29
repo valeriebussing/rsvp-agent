@@ -20,10 +20,10 @@ Phases 1–4 cover the portfolio demo. Phase 5 covers production readiness and d
 - [x] Run Ruff check and formatting
 - [x] Run Pyrefly type checking
 - [x] Resolve any errors
-- [ ] Refactor multilingual deterministic replies and add tests
-- [ ] Review code changes and check for credentials or personal data
-- [ ] Commit and push changes
-- [ ] Verify GitHub Actions
+- [x] Refactor multilingual deterministic replies and add tests
+- [x] Review code changes and check for credentials or personal data
+- [x] Commit and push changes
+- [x] Verify GitHub Actions
 
 ## Phase 3 — External service configuration
 
@@ -57,16 +57,3 @@ Phases 1–4 cover the portfolio demo. Phase 5 covers production readiness and d
 - [ ] Review and merge feature branch into main
 
 ## Next commands
-
-Run from the `rsvp_agent` repository on `feat/complete-rsvp-demo`:
-
-```bash
-uv lock
-uv sync
-uv run pytest tests/unit -v
-uv run ruff check .
-uv run ruff format --check .
-uv run pyrefly check
-```
-
-Resolve failures and review changes before committing. Do not commit credentials, `.env`, service account keys, or personal guest data. Live external integrations and production readiness still require verification.
