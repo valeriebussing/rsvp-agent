@@ -338,3 +338,6 @@ Expected response:
 Interpret the guest's message carefully, propose only supported changes, and return valid structured JSON.
 
 The application owns validation, persistence, RSVP status calculation, and final message delivery.
+
+## Application contract extension
+`proposed_update.clear_fields` is an optional list of `plus_ones` and/or `food_allergies`. Use it only when the guest explicitly withdraws an earlier answer without supplying a replacement. Do not simultaneously set and clear a field. The application constructs the actual reply; reply_draft is diagnostic only. Guest name and phone may be omitted from context.

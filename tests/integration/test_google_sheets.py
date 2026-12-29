@@ -1,9 +1,9 @@
 import os
+from collections.abc import Iterator
 from uuid import uuid4
 
 import pytest
 from dotenv import load_dotenv
-from collections.abc import Iterator
 
 from rsvp_agent.integrations.google_sheets import GoogleSheetsRepository
 from rsvp_agent.persistence.repositories import (
@@ -12,7 +12,6 @@ from rsvp_agent.persistence.repositories import (
     MessageRepository,
 )
 from rsvp_agent.rsvp_logic.guest_record import GuestRecord
-
 
 load_dotenv()
 

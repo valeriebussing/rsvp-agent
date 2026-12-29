@@ -1,4 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from rsvp_agent.rsvp_logic.guest_record import Attendance
 
@@ -24,6 +26,15 @@ class RSVPUpdate(BaseModel):
         ),
     )
     hotel_needed: Attendance | None = Field(default=None)
+    clear_fields: list[Literal["plus_ones", "food_allergies"]] = Field(
+        default_factory=list
+    )
+
+    @model_validator(mode="after")
+    def validate_clear(self):
+        if any(getattr(self, field) is not None for field in self.clear_fields):
+            raise ValueError("Cannot set and clear the same field")
+        return self
 
 
 class LLMResponse(BaseModel):

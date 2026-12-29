@@ -6,13 +6,14 @@ from typing import Protocol
 from pydantic import BaseModel, ConfigDict
 
 from rsvp_agent.agent.schemas import LLMResponse
+from rsvp_agent.agent.replies import build_safe_reply
+from rsvp_agent.persistence.message_processing import (
+    MessageProcessingStore,
+)
 from rsvp_agent.persistence.repositories import (
     ConversationMessage,
     GuestRepository,
     MessageRepository,
-)
-from rsvp_agent.persistence.message_processing import (
-    MessageProcessingStore,
 )
 from rsvp_agent.rsvp_logic.event_config import EventConfig
 from rsvp_agent.rsvp_logic.guest_record import GuestRecord
@@ -59,111 +60,13 @@ def build_llm_context(
 
     return {
         "event": event.model_dump(mode="json"),
-        "guest": guest.model_dump(mode="json"),
+        "guest": guest.model_dump(mode="json", exclude={"phone", "name"}),
         "recent_messages": [
-            message.model_dump(mode="json") for message in recent_messages
+            message.model_dump(mode="json", exclude={"phone", "message_sid"})
+            for message in recent_messages
         ],
         "latest_message": latest_message,
     }
-
-
-def build_safe_reply(
-    llm_response: LLMResponse,
-    previous_guest: GuestRecord,
-    updated_guest: GuestRecord,
-    event: EventConfig,
-) -> str:
-    """Build a factual RSVP reply from Python-validated state
-    rather than blindly trusting LLM draft as factual
-    confirmation
-    """
-
-    update = llm_response.proposed_update
-    statements: list[str] = []
-    questions: list[str] = []
-
-    # Confirm only attendance changes actually applied
-    for day in event.days:
-        before = previous_guest.attendance.get(day.id, "unknown")
-        after = updated_guest.attendance.get(day.id, "unknown")
-
-        if before != after and day.id in update.attendance:
-            if after == "yes":
-                statements.append(f"You're attending {day.name}.")
-            elif after == "no":
-                statements.append(f"You're not attending {day.name}.")
-
-    if (
-        update.plus_ones is not None
-        and previous_guest.plus_ones != updated_guest.plus_ones
-    ):
-        count = updated_guest.plus_ones
-        if count == 0:
-            statements.append("You're not bringing additional guests.")
-        elif count == 1:
-            statements.append("You're bringing one additional guest.")
-        else:
-            statements.append(f"You're bringing {count} additional guests.")
-
-    if (
-        update.food_allergies is not None
-        and previous_guest.food_allergies != updated_guest.food_allergies
-    ):
-        if updated_guest.food_allergies.lower() == "none":
-            statements.append("You have no reported food allergies.")
-        else:
-            statements.append(
-                f"Your reported food allergies are: {updated_guest.food_allergies}."
-            )
-
-    if (
-        update.hotel_needed is not None
-        and previous_guest.hotel_needed != updated_guest.hotel_needed
-    ):
-        if updated_guest.hotel_needed == "yes":
-            statements.append("You've requested hotel accommodation.")
-        elif updated_guest.hotel_needed == "no":
-            statements.append("You don't need hotel accommodation.")
-
-    # Never turn ambiguous attendance into a confirmation
-    unknown_days = [
-        day.name
-        for day in event.days
-        if updated_guest.attendance.get(day.id, "unknown") == "unknown"
-    ]
-
-    if llm_response.attendance_clarification_needed:
-        days = ", ".join(unknown_days) or "the event days"
-        questions.append(f"Could you clarify which days you'll attend ({days})?")
-    elif unknown_days:
-        questions.append(
-            "Could you confirm whether you'll attend " + ", ".join(unknown_days) + "?"
-        )
-
-    # Ask for additional details only when at least one day
-    # is confirmed and no attendance clarification is pending
-    attending = any(
-        updated_guest.attendance.get(day.id, "unknown") == "yes" for day in event.days
-    )
-
-    if attending and not questions:
-        required = event.required_fields
-
-        if "plus_ones" in required and updated_guest.plus_ones is None:
-            questions.append("Will you bring any additional guests?")
-        elif "food_allergies" in required and updated_guest.food_allergies is None:
-            questions.append("Do you have any food allergies?")
-        elif "hotel_needed" in required and updated_guest.hotel_needed == "unknown":
-            questions.append("Will you need hotel accommodation?")
-
-    if not statements and not questions:
-        if updated_guest.rsvp_status == "complete":
-            return "Thanks! Your RSVP details are complete."
-        if updated_guest.rsvp_status == "declined":
-            return "Thanks for letting us know."
-        return "Thanks! Could you share your RSVP details?"
-
-    return " ".join(["Thanks!", *statements, *questions])
 
 
 class ConversationService:
@@ -177,6 +80,7 @@ class ConversationService:
         processing_store: MessageProcessingStore,
         event: EventConfig,
         system_prompt: str,
+        outbound=None,
     ) -> None:
         self.guest_repository = guest_repository
         self.message_repository = message_repository
@@ -184,6 +88,7 @@ class ConversationService:
         self.processing_store = processing_store
         self.event = event
         self.system_prompt = system_prompt
+        self.outbound = outbound
 
     def process_message(
         self,
@@ -252,11 +157,8 @@ class ConversationService:
                 message_sid=message_sid,
             )
 
-            self.message_repository.append(
-                phone=phone,
-                role="assistant",
-                content=reply,
-            )
+            if self.outbound is not None:
+                self.outbound.enqueue(message_sid, phone, reply)
 
             # Only mark complete after all writes succeed
             self.processing_store.complete(message_sid)

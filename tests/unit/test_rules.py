@@ -1,7 +1,6 @@
 import pytest
 
-
-from rsvp_agent.agent.schemas import RSVPUpdate, LLMResponse
+from rsvp_agent.agent.schemas import LLMResponse, RSVPUpdate
 from rsvp_agent.rsvp_logic.event_config import EventConfig, EventDay
 from rsvp_agent.rsvp_logic.guest_record import GuestRecord
 from rsvp_agent.rsvp_logic.rules import (

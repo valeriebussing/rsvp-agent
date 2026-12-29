@@ -1,6 +1,7 @@
 """Durable, atomic claims for incoming message IDs"""
 
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -27,13 +28,18 @@ class SQLiteMessageProcessingStore:
         self.database_path = database_path
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self):
         connection = sqlite3.connect(
             self.database_path,
             timeout=10,
         )
         connection.execute("PRAGMA busy_timeout = 10000")
-        return connection
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def _initialize(self) -> None:
         with self._connect() as connection:

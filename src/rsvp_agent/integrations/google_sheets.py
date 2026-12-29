@@ -1,19 +1,18 @@
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 from dotenv import load_dotenv
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
-from uuid import uuid4
 
-from rsvp_agent.rsvp_logic.guest_record import GuestRecord
 from rsvp_agent.persistence.repositories import (
     ConversationMessage,
     MessageRole,
 )
-
+from rsvp_agent.rsvp_logic.guest_record import GuestRecord
 
 GUEST_COLUMNS = [
     "phone",
@@ -154,7 +153,7 @@ class GoogleSheetsRepository:
         if any(row and row[0] == message_id for row in rows[1:]):
             return
 
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
 
         self._append_row(
             "MessageHistory",

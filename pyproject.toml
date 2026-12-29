@@ -8,6 +8,12 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "openai>=1.68",
+    "twilio>=9",
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "python-multipart>=0.0.20",
+    "psycopg[binary]>=3.2",
     "google-api-python-client>=2.202.0",
     "google-auth>=2.62.2",
     "pydantic>=2.14.0",
@@ -23,6 +29,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28",
     "ipykernel>=7.4.0",
     "pre-commit>=4.7.0",
     "pyrefly>=1.4.0",

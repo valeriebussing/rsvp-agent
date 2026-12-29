@@ -1,4 +1,4 @@
-from rsvp_agent.agent.schemas import RSVPUpdate, LLMResponse
+from rsvp_agent.agent.schemas import LLMResponse, RSVPUpdate
 from rsvp_agent.rsvp_logic.event_config import EventConfig
 from rsvp_agent.rsvp_logic.guest_record import GuestRecord
 
@@ -49,12 +49,14 @@ def apply_rsvp_update(
 
     changes = {"attendance": attendance}
 
-    for field in ("plus_ones", "food_allergies"):
+    for field in ("plus_ones", "food_allergies", "hotel_needed"):
         value = getattr(update, field)
         if value is not None:
             changes[field] = value
 
-    updated_guest = guest.model_copy(update=changes)
+    for field in update.clear_fields:
+        changes[field] = None
+    updated_guest = GuestRecord.model_validate({**guest.model_dump(), **changes})
 
     # Apply LLM proposed update to a copy only
     updated_guest = updated_guest.model_copy(
